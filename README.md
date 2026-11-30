@@ -55,7 +55,7 @@ Set them in `src/main/resources/application.properties` or on the command line:
 | Endpoint | Request body | Success | Response body |
 |---|---|---|---|
 | `GET /parking` | – | `200` | `{"availableSpaces": 99, "occupiedSpaces": 1}` |
-| `POST /parking` | `{"vehicleReg": "AB12CDE", "vehicleType": 2}` | `201` | `{"vehicleReg": "AB12CDE", "timeIn": "2026-01-01T10:00:00Z"}` |
+| `POST /parking` | `{"vehicleReg": "AB12CDE", "vehicleType": 2}` | `201` | `{"vehicleReg": "AB12CDE", "spaceNumber": 1, "timeIn": "2026-01-01T10:00:00Z"}` |
 | `POST /parking/bill` | `{"vehicleReg": "AB12CDE"}` | `200` | `{"vehicleReg": "AB12CDE", "vehicleCharge": 4.40, "timeIn": "2026-01-01T10:00:00Z", "timeOut": "2026-01-01T10:12:59Z"}` |
 
 `vehicleType` is `1` (small, £0.10/min), `2` (medium, £0.20/min) or `3` (large, £0.40/min).
@@ -105,9 +105,11 @@ MockMvc with a controllable clock and checks the exact JSON.
 1. **Charging.** A vehicle pays for each *whole* minute parked; a part-minute is free. The extra £1
    is added for each *completed* five minutes. So a medium car parked for 12 min 59 s pays
    12 × £0.20 + 2 × £1 = **£4.40**, and leaving within the first minute is free.
-2. **`POST /parking` response.** The brief's description mentions a space number, but its JSON
-   shows only `vehicleReg` and `timeIn`. I followed the JSON exactly. The space number is tracked
-   internally (lowest-numbered free space first; freed spaces are reused).
+2. **`POST /parking` response includes `spaceNumber`.** The brief's description says the endpoint
+   returns the vehicle "and its space number", but the JSON schema shows only `vehicleReg` and
+   `timeIn`. I added the allocated space as an extra `spaceNumber` field (the name is my choice);
+   the two documented fields are unchanged. Spaces are numbered from 1, the lowest-numbered free
+   space is used first, and freed spaces are reused.
 3. **Capacity** is not given in the brief, so it is configurable and defaults to 100.
 4. **Any vehicle fits any space.** Vehicle type only affects the price.
 5. **Registrations** are compared ignoring case and whitespace: `ab12 cde` and `AB12CDE` are the
@@ -123,7 +125,8 @@ MockMvc with a controllable clock and checks the exact JSON.
 ## Questions I would have asked
 
 - Is a started minute charged, or only a completed one? Same question for the five-minute charge.
-- Should `POST /parking` return the space number, as its description says, or match the JSON?
+- What should the space-number field in the `POST /parking` response be called? (The description
+  asks for it, the schema does not name it; I used `spaceNumber`.)
 - How many spaces are there? Are spaces sized (can a large car use any space)?
 - What should happen when the car park is full, or when the same registration arrives twice?
 - Should `vehicleCharge` be a JSON number (as implemented) or a string, given it is money?
@@ -157,8 +160,7 @@ MockMvc with a controllable clock and checks the exact JSON.
 Deliberately left out to keep to the brief:
 
 - Agree the open questions above, especially the rounding rule, and add a maximum-stay rule.
-- Return the space number from `POST /parking` and add `GET /parking/{vehicleReg}` to look a
-  vehicle up.
+- Add `GET /parking/{vehicleReg}` to look a parked vehicle and its space up.
 - Persistence and a shared store so the service can restart and scale beyond one instance.
 - OpenAPI description, Dockerfile, CI pipeline, request logging and metrics.
 - Authentication, if this were exposed beyond a trusted network.

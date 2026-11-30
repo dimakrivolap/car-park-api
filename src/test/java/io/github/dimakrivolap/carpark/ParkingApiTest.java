@@ -60,10 +60,11 @@ class ParkingApiTest {
     // --- POST /parking ------------------------------------------------------------------------
 
     @Test
-    void parkingReturnsTheVehicleAndItsArrivalTimeAndTakesASpace() throws Exception {
+    void parkingReturnsTheVehicleItsSpaceAndArrivalTimeAndTakesASpace() throws Exception {
         park("AB12CDE", 1).andExpect(status().isCreated())
                 .andExpect(content().json("""
-                        {"vehicleReg": "AB12CDE", "timeIn": "2026-01-01T10:00:00Z"}""", JsonCompareMode.STRICT));
+                        {"vehicleReg": "AB12CDE", "spaceNumber": 1, "timeIn": "2026-01-01T10:00:00Z"}""",
+                        JsonCompareMode.STRICT));
 
         occupancy().andExpect(content().json("""
                 {"availableSpaces": 1, "occupiedSpaces": 1}""", JsonCompareMode.STRICT));
@@ -82,14 +83,15 @@ class ParkingApiTest {
 
     @Test
     void parkingInAFullCarParkIsAConflictUntilSomeoneLeaves() throws Exception {
-        park("AAA", 1).andExpect(status().isCreated());
-        park("BBB", 2).andExpect(status().isCreated());
+        park("AAA", 1).andExpect(status().isCreated()).andExpect(jsonPath("$.spaceNumber").value(1));
+        park("BBB", 2).andExpect(status().isCreated()).andExpect(jsonPath("$.spaceNumber").value(2));
 
         park("CCC", 3).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("The car park is full"));
 
+        // the freed space is the first available one again
         bill("AAA").andExpect(status().isOk());
-        park("CCC", 3).andExpect(status().isCreated());
+        park("CCC", 3).andExpect(status().isCreated()).andExpect(jsonPath("$.spaceNumber").value(1));
         occupancy().andExpect(content().json("""
                 {"availableSpaces": 0, "occupiedSpaces": 2}""", JsonCompareMode.STRICT));
     }

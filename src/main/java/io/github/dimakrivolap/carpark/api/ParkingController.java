@@ -36,7 +36,7 @@ public class ParkingController {
     public ParkResponse park(@Valid @RequestBody ParkRequest request) {
         VehicleType vehicleType = VehicleType.fromCode(request.vehicleType());
         ParkingTicket ticket = parkingService.park(request.vehicleReg(), vehicleType);
-        return new ParkResponse(ticket.vehicleReg(), ticket.timeIn());
+        return new ParkResponse(ticket.vehicleReg(), ticket.spaceNumber(), ticket.timeIn());
     }
 
     @PostMapping("/bill")
