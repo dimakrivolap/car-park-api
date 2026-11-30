@@ -12,18 +12,16 @@ import java.time.Instant;
  */
 public final class ChargeCalculator {
 
-    static final long SURCHARGE_PENCE = 100;
-    static final long SURCHARGE_INTERVAL_MINUTES = 5;
+    private static final long SURCHARGE_PENCE = 100;
+    private static final long SURCHARGE_INTERVAL_MINUTES = 5;
 
     /**
-     * @return the charge in pounds, always with two decimal places
-     * @throws IllegalArgumentException if {@code timeOut} is before {@code timeIn}
+     * @return the charge in pounds, always with two decimal places. A stay that appears to end
+     *     before it started (the system clock was moved back) is free rather than an error, so a
+     *     vehicle can always leave.
      */
     public BigDecimal charge(VehicleType vehicleType, Instant timeIn, Instant timeOut) {
-        if (timeOut.isBefore(timeIn)) {
-            throw new IllegalArgumentException("timeOut " + timeOut + " is before timeIn " + timeIn);
-        }
-        long minutes = Duration.between(timeIn, timeOut).toMinutes();
+        long minutes = Math.max(0, Duration.between(timeIn, timeOut).toMinutes());
         long pence = minutes * vehicleType.pencePerMinute()
                 + (minutes / SURCHARGE_INTERVAL_MINUTES) * SURCHARGE_PENCE;
         return BigDecimal.valueOf(pence, 2);

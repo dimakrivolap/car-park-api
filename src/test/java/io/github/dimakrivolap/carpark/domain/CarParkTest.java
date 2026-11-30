@@ -194,4 +194,33 @@ class CarParkTest {
         assertThat(parked).hasValue(1);
         assertThat(carPark.occupancy()).isEqualTo(new Occupancy(9, 1));
     }
+
+    @Test
+    void aVehicleLeavingManyTimesAtOnceIsOnlyReleasedOnce() throws InterruptedException {
+        CarPark carPark = new CarPark(10);
+        carPark.park("AAA", VehicleType.SMALL, NOW);
+        AtomicInteger released = new AtomicInteger();
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 100; i++) {
+                executor.submit(() -> {
+                    start.await();
+                    try {
+                        carPark.leave("AAA");
+                        released.incrementAndGet();
+                    } catch (VehicleNotParkedException e) {
+                        // expected for all but one
+                    }
+                    return null;
+                });
+            }
+            start.countDown();
+            executor.shutdown();
+            assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+        }
+
+        assertThat(released).hasValue(1);
+        assertThat(carPark.occupancy()).isEqualTo(new Occupancy(10, 0));
+    }
 }

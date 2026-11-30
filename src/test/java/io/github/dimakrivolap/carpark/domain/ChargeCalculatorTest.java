@@ -1,7 +1,6 @@
 package io.github.dimakrivolap.carpark.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -53,8 +52,9 @@ class ChargeCalculatorTest {
     }
 
     @Test
-    void rejectsLeavingBeforeArriving() {
-        assertThatThrownBy(() -> calculator.charge(VehicleType.SMALL, TIME_IN, TIME_IN.minusSeconds(1)))
-                .isInstanceOf(IllegalArgumentException.class);
+    void aStayThatAppearsToEndBeforeItStartedIsFree() {
+        BigDecimal charge = calculator.charge(VehicleType.LARGE, TIME_IN, TIME_IN.minus(Duration.ofHours(1)));
+
+        assertThat(charge).isEqualByComparingTo("0.00");
     }
 }

@@ -61,16 +61,19 @@ Set them in `src/main/resources/application.properties` or on the command line:
 `vehicleType` is `1` (small, £0.10/min), `2` (medium, £0.20/min) or `3` (large, £0.40/min).
 Times are ISO-8601 in UTC. `vehicleCharge` is in pounds.
 
-Errors come back as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
+Rejected requests come back as [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 (`application/problem+json`), for example
 `{"title": "Conflict", "status": 409, "detail": "The car park is full"}`.
 
 | Situation | Status |
 |---|---|
 | Missing or blank `vehicleReg`, missing `vehicleType`, `vehicleType` not 1/2/3, malformed JSON | `400` |
+| A value of the wrong JSON type, e.g. `"vehicleType": "2"` or `2.7` (nothing is converted) | `400` |
 | Billing a vehicle that is not parked | `404` |
+| Wrong HTTP method on a known path | `405` |
 | Parking a vehicle that is already parked | `409` |
 | Parking when the car park is full | `409` |
+| Request body that is not `application/json` | `415` |
 
 ## How the code is organised
 
@@ -82,7 +85,7 @@ src/main/java/io/github/dimakrivolap/carpark
 │              CarPark          the in-memory state and its rules (thread-safe)
 │              ChargeCalculator the pricing rule (a pure function)
 │              VehicleType      codes and rates
-└── config     Bean wiring and the carpark.capacity property
+└── config     Bean wiring; reads the carpark.capacity property
 ```
 
 Where to make common changes:
@@ -114,6 +117,8 @@ MockMvc with a controllable clock and checks the exact JSON.
 7. **Status codes.** `201` for parking (something was created), `200` for the bill, `409` for a full
    car park (the request is valid, the current state prevents it).
 8. **One car park, one process.** State lives in memory and is lost on restart, as the brief asks.
+9. **A vehicle can always leave.** If the system clock is moved back during a stay, so the stay
+   appears to end before it began, the charge is £0.00 rather than an error.
 
 ## Questions I would have asked
 
@@ -154,8 +159,6 @@ Deliberately left out to keep to the brief:
 - Agree the open questions above, especially the rounding rule, and add a maximum-stay rule.
 - Return the space number from `POST /parking` and add `GET /parking/{vehicleReg}` to look a
   vehicle up.
-- Guard against the system clock moving backwards between arrival and exit (today that would be a
-  `500`).
 - Persistence and a shared store so the service can restart and scale beyond one instance.
 - OpenAPI description, Dockerfile, CI pipeline, request logging and metrics.
 - Authentication, if this were exposed beyond a trusted network.

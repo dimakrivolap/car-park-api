@@ -18,10 +18,6 @@ public enum VehicleType {
         this.pencePerMinute = pencePerMinute;
     }
 
-    public int code() {
-        return code;
-    }
-
     public long pencePerMinute() {
         return pencePerMinute;
     }

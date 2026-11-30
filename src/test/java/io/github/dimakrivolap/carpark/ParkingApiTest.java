@@ -120,6 +120,13 @@ class ParkingApiTest {
             {"vehicleReg": "AB12CDE", "vehicleType": -1}""",
             """
             {"vehicleReg": "AB12CDE", "vehicleType": "large"}""",
+            // the right value in the wrong JSON type is not converted
+            """
+            {"vehicleReg": "AB12CDE", "vehicleType": "2"}""",
+            """
+            {"vehicleReg": "AB12CDE", "vehicleType": 2.7}""",
+            """
+            {"vehicleReg": "AB12CDE", "vehicleType": true}""",
     })
     void aBadParkRequestIsRejectedAndTakesNoSpace(String body) throws Exception {
         mvc.perform(post("/parking").contentType(MediaType.APPLICATION_JSON).content(body))
